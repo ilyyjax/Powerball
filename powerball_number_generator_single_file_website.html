@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Powerball Number Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f172a;         /* slate-900 */
+      --card:#111827;       /* gray-900 */
+      --muted:#94a3b8;      /* slate-400 */
+      --text:#e5e7eb;       /* gray-200 */
+      --accent:#6366f1;     /* indigo-500 */
+      --accent-2:#f43f5e;   /* rose-500 */
+      --ring: rgba(99,102,241,.45);
+      --success:#22c55e;    /* green-500 */
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body{
+      margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 20% -10%, #1f2937 0%, var(--bg) 50%),
+                  radial-gradient(1200px 800px at 120% 110%, #1e293b 0%, var(--bg) 50%);
+      color: var(--text);
+      display:flex; align-items:center; justify-content:center; padding: 32px;
+    }
+    .card{
+      width: 100%; max-width: 900px; background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01));
+      border: 1px solid rgba(255,255,255,.06); border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      padding: 28px; backdrop-filter: blur(6px);
+    }
+    .header{ display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap: wrap; }
+    .title{ font-size: clamp(1.25rem, 1rem + 1.2vw, 1.9rem); font-weight: 700; letter-spacing: .2px; }
+    .muted{ color: var(--muted); }
+    .controls{ display:flex; gap: 12px; align-items:end; flex-wrap: wrap; }
+    label{ display:block; font-size:.9rem; color: var(--muted); margin-bottom: 6px; }
+    input[type="number"], select{ 
+      width: 140px; appearance:none; background:#0b1220; color:var(--text); border:1px solid rgba(255,255,255,.08);
+      padding:10px 12px; border-radius:12px; outline:none; font-size:1rem; transition: box-shadow .15s, border-color .15s;
+    }
+    input[type="number"]:focus, select:focus{ border-color: var(--accent); box-shadow: 0 0 0 6px var(--ring); }
+    button{
+      cursor:pointer; border:none; border-radius: 14px; padding: 12px 18px; font-weight:600; font-size:1rem; color:white;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6); box-shadow: 0 10px 18px rgba(99,102,241,.35);
+      transition: transform .05s ease, filter .15s ease;
+    }
+    button:hover{ filter: brightness(1.06); }
+    button:active{ transform: translateY(1px); }
+    .btn-secondary{ background: linear-gradient(135deg, #334155, #1f2937); box-shadow: none; }
+    .btn-danger{ background: linear-gradient(135deg, #ef4444, #f43f5e); }
+
+    .rows{ margin-top: 18px; display:grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 720px){ .rows{ grid-template-columns: 1fr 1fr; } }
+
+    .row{
+      display:flex; align-items:center; gap: 12px; padding: 12px; border:1px solid rgba(255,255,255,.06); border-radius:14px;
+      background: rgba(255,255,255,.02);
+    }
+    .balls{ display:flex; gap:8px; align-items:center; flex-wrap: wrap; }
+    .ball{
+      min-width:42px; height:42px; display:grid; place-items:center; padding:0 12px; border-radius:100px;
+      font-weight:700; background:white; color:#111827; border:2px solid rgba(0,0,0,.12); letter-spacing:.2px;
+    }
+    .pb{ background: var(--accent-2); color:white; border-color: rgba(255,255,255,.2); }
+    .meta{ margin-left:auto; display:flex; gap:10px; align-items:center; }
+    .stamp{ font-size:.8rem; color: var(--muted); }
+    .copy{ background: linear-gradient(135deg, #0ea5e9, #22d3ee); }
+    .toast{ position:fixed; right:20px; bottom:20px; background:#111827; color:#e5e7eb; border:1px solid rgba(255,255,255,.08); padding:12px 14px; border-radius:12px; opacity:0; transform: translateY(8px); transition: all .25s ease; }
+    .toast.show{ opacity:1; transform: translateY(0); }
+
+    .footer{ margin-top: 20px; display:flex; align-items:center; justify-content:space-between; gap: 12px; flex-wrap: wrap; }
+    .pill{ font-size:.85rem; color: var(--muted); background: rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.07); padding:8px 12px; border-radius:999px; }
+    .hint{ font-size:.9rem; color: var(--muted); }
+    .success { color: var(--success); font-weight: 600; }
+    .sep{ opacity:.25; }
+  </style>
+</head>
+<body>
+  <main class="card" role="main">
+    <div class="header">
+      <div>
+        <div class="title">Powerball Number Generator</div>
+        <div class="muted">Quick‑pick numbers that follow the official format: five white balls (1–69) and one Powerball (1–26).</div>
+      </div>
+      <div class="controls">
+        <div>
+          <label for="count">How many lines?</label>
+          <input id="count" type="number" min="1" max="20" value="5" />
+        </div>
+        <div>
+          <label for="ensure-unique">Avoid duplicate lines</label>
+          <select id="ensure-unique">
+            <option value="yes" selected>Yes</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+        <div>
+          <button id="generate">Generate</button>
+        </div>
+        <div>
+          <button id="copy-all" class="btn-secondary">Copy All</button>
+        </div>
+        <div>
+          <button id="clear" class="btn-danger" title="Clear results">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="results" class="rows" aria-live="polite" aria-busy="false"></div>
+
+    <div class="footer">
+      <div class="pill">Format: 5 numbers 1–69 · Powerball 1–26</div>
+      <div class="hint">Tip: Click any line’s <strong>Copy</strong> to paste numbers into your lottery app. <span class="sep">|</span> <span class="muted">Pure random using secure crypto.</span></div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // Secure uniform RNG using Web Crypto API
+    function secureRandomInt(min, max){
+      // inclusive min/max
+      const range = max - min + 1;
+      if (range <= 0) throw new Error('Invalid range');
+      // Find the largest multiple of range less than 2^32 to avoid modulo bias
+      const maxUnbiased = Math.floor(0x100000000 / range) * range - 1;
+      const buf = new Uint32Array(1);
+      let x;
+      do { crypto.getRandomValues(buf); x = buf[0]; } while (x > maxUnbiased);
+      return min + (x % range);
+    }
+
+    function pickUnique(count, min, max){
+      const set = new Set();
+      while (set.size < count) set.add(secureRandomInt(min, max));
+      return Array.from(set).sort((a,b) => a-b);
+    }
+
+    function generateLine(){
+      const whites = pickUnique(5, 1, 69);
+      const powerball = secureRandomInt(1, 26);
+      return { whites, powerball };
+    }
+
+    function lineToString(line){
+      return `${line.whites.join(' ')}  |  PB ${line.powerball}`;
+    }
+
+    function showToast(msg){
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 1800);
+    }
+
+    function renderLine(line){
+      const row = document.createElement('div');
+      row.className = 'row';
+
+      const balls = document.createElement('div');
+      balls.className = 'balls';
+      line.whites.forEach(n => {
+        const b = document.createElement('div');
+        b.className = 'ball'; b.textContent = n; balls.appendChild(b);
+      });
+      const pb = document.createElement('div');
+      pb.className = 'ball pb'; pb.textContent = line.powerball; balls.appendChild(pb);
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      const stamp = document.createElement('div');
+      const now = new Date();
+      stamp.className = 'stamp';
+      stamp.textContent = now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'copy';
+      copyBtn.textContent = 'Copy';
+      copyBtn.addEventListener('click', async () => {
+        try{
+          await navigator.clipboard.writeText(lineToString(line));
+          showToast('Copied line to clipboard');
+        } catch(e){ showToast('Clipboard blocked'); }
+      });
+
+      meta.appendChild(stamp);
+      meta.appendChild(copyBtn);
+
+      row.appendChild(balls);
+      row.appendChild(meta);
+
+      return row;
+    }
+
+    function serializeAll(){
+      const rows = document.querySelectorAll('.row');
+      const lines = [];
+      rows.forEach(row => {
+        const nums = Array.from(row.querySelectorAll('.ball'))
+                      .map(b => b.textContent.trim());
+        const whites = nums.slice(0,5).join(' ');
+        const pb = nums[5];
+        lines.push(`${whites}  |  PB ${pb}`);
+      });
+      return lines.join('\n');
+    }
+
+    const results = document.getElementById('results');
+    const btnGenerate = document.getElementById('generate');
+    const btnCopyAll = document.getElementById('copy-all');
+    const btnClear = document.getElementById('clear');
+
+    btnGenerate.addEventListener('click', () => {
+      const count = Math.max(1, Math.min(20, parseInt(document.getElementById('count').value || '1', 10)));
+      const unique = document.getElementById('ensure-unique').value === 'yes';
+
+      const seen = new Set();
+      let generated = 0; let guard = 0;
+      while (generated < count && guard < 5000){
+        guard++;
+        const line = generateLine();
+        const key = `${line.whites.join(',')}-${line.powerball}`;
+        if (!unique || !seen.has(key)){
+          seen.add(key);
+          results.appendChild(renderLine(line));
+          generated++;
+        }
+      }
+      if (generated > 0) showToast(`Generated ${generated} line${generated>1?'s':''}`);
+    });
+
+    btnCopyAll.addEventListener('click', async () => {
+      const text = serializeAll();
+      if (!text){ showToast('Nothing to copy'); return; }
+      try{
+        await navigator.clipboard.writeText(text);
+        showToast('Copied all lines');
+      }catch(e){ showToast('Clipboard blocked'); }
+    });
+
+    btnClear.addEventListener('click', () => {
+      results.innerHTML = '';
+      showToast('Cleared');
+    });
+
+    // Accessibility: keyboard trigger on Enter for inputs
+    document.getElementById('count').addEventListener('keydown', e => { if (e.key==='Enter') btnGenerate.click(); });
+    document.getElementById('ensure-unique').addEventListener('keydown', e => { if (e.key==='Enter') btnGenerate.click(); });
+
+    // Generate a starter set on load
+    btnGenerate.click();
+  </script>
+</body>
+</html>
